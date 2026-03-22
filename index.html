@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>DreamVault – Mapa de sueños</title>
+  <meta name="description" content="Mapa de sueños compartido: metas, planes del año y objetivos de vida." />
+  <meta name="theme-color" content="#0b0e1a" />
+  <link rel="icon" type="image/png" href="assets/icons/favicon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+  <style>
+    :root {
+      --safe-top:    env(safe-area-inset-top);
+      --safe-right:  env(safe-area-inset-right);
+      --safe-bottom: env(safe-area-inset-bottom);
+      --safe-left:   env(safe-area-inset-left);
+    }
+  </style>
+</head>
+<body>
+<div id="app" class="app">
+
+  <!-- ===== TOPBAR ===== -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <div class="brand">
+        <img src="assets/icons/logo.svg" alt="DreamVault" class="brand-logo" onerror="this.style.display='none'" />
+        <div class="brand-text">
+          <h1>DreamVault</h1>
+          <span>Mapa de sueños</span>
+        </div>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <button id="btnSearch" class="icon-btn" aria-label="Buscar">🔍</button>
+      <button id="btnFilters" class="icon-btn" aria-label="Filtros">⚙️</button>
+      <button id="btnExport" class="icon-btn" aria-label="Exportar">⤴️</button>
+    </div>
+  </header>
+
+  <!-- ===== MAIN ===== -->
+  <main class="main">
+
+    <!-- HERO SCOREBOARD -->
+    <section class="hero">
+      <div id="scoreboardContainer"></div>
+    </section>
+
+    <!-- TOP-LEVEL TABS -->
+    <nav class="main-tabs">
+      <button class="main-tab active" data-main-tab="suenos">✨ Sueños</button>
+      <button class="main-tab" data-main-tab="anio">📅 Este año</button>
+      <button class="main-tab" data-main-tab="objetivos">🏔️ Objetivos</button>
+      <button class="main-tab" data-main-tab="wrap">🌟 Balance</button>
+    </nav>
+
+    <!-- ===== TAB: SUEÑOS ===== -->
+    <div id="tabSuenos" class="tab-section">
+
+      <!-- Filters Panel -->
+      <section id="panelFilters" class="panel panel-filters hidden">
+        <div class="panel-header">
+          <h3>Filtrar y ordenar</h3>
+          <button id="btnCloseFilters" class="icon-btn">✕</button>
+        </div>
+        <div class="panel-body">
+          <div class="field">
+            <label for="searchInput">Buscar</label>
+            <input id="searchInput" type="search" placeholder="Viaje, consola, proyecto..." />
+          </div>
+          <div class="field-group">
+            <div class="field">
+              <label for="filterType">Tipo</label>
+              <select id="filterType">
+                <option value="">Todos</option>
+                <option value="viajar">Viajar</option>
+                <option value="comprar">Comprar</option>
+                <option value="experiencia">Experiencia</option>
+                <option value="proyecto">Proyecto</option>
+                <option value="salud">Salud</option>
+                <option value="hogar">Hogar</option>
+                <option value="otro">Otro</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="filterStatus">Estado</label>
+              <select id="filterStatus">
+                <option value="">Todos</option>
+                <option value="idea">Idea</option>
+                <option value="planeando">Planeando</option>
+                <option value="progreso">En progreso</option>
+                <option value="listo">Listo</option>
+              </select>
+            </div>
+          </div>
+          <div class="field-group">
+            <div class="field">
+              <label for="filterPriority">Prioridad</label>
+              <select id="filterPriority">
+                <option value="">Todas</option>
+                <option value="alta">Alta</option>
+                <option value="media">Media</option>
+                <option value="baja">Baja</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="sortBy">Ordenar por</label>
+              <select id="sortBy">
+                <option value="updated">Última actualización</option>
+                <option value="created">Fecha creación</option>
+                <option value="priority">Prioridad</option>
+                <option value="targetDate">Fecha objetivo</option>
+                <option value="cost">Costo</option>
+              </select>
+            </div>
+          </div>
+          <div class="actions">
+            <button id="btnResetFilters" class="btn ghost">Limpiar</button>
+            <button id="btnApplyFilters" class="btn primary">Aplicar</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- View Subtabs -->
+      <section class="views">
+        <div class="view-tabs">
+          <button class="view-tab active" data-view="board">Tablero</button>
+          <button class="view-tab" data-view="list">Lista</button>
+          <button class="view-tab" data-view="timeline">Timeline</button>
+        </div>
+      </section>
+
+      <!-- Board -->
+      <section id="viewBoard" class="view view-board">
+        <div class="columns">
+          <div class="column" data-bucket="hoy"><h4>Hoy se me ocurrió</h4><div class="column-body" id="bucket-hoy"></div></div>
+          <div class="column" data-bucket="corto"><h4>Corto plazo</h4><div class="column-body" id="bucket-corto"></div></div>
+          <div class="column" data-bucket="mediano"><h4>Mediano</h4><div class="column-body" id="bucket-mediano"></div></div>
+          <div class="column" data-bucket="largo"><h4>Largo plazo</h4><div class="column-body" id="bucket-largo"></div></div>
+          <div class="column" data-bucket="algun-dia"><h4>Algún día</h4><div class="column-body" id="bucket-algun-dia"></div></div>
+        </div>
+      </section>
+
+      <!-- List -->
+      <section id="viewList" class="view view-list hidden">
+        <div class="list-header"><span>Resultados</span><span id="listCount">0</span></div>
+        <div id="listContainer" class="list-container"></div>
+      </section>
+
+      <!-- Timeline -->
+      <section id="viewTimeline" class="view view-timeline hidden">
+        <div id="timelineContainer" class="timeline-container"></div>
+      </section>
+
+      <!-- Empty State -->
+      <section id="emptyState" class="empty-state hidden">
+        <div class="empty-card">
+          <div class="empty-icon">🪐</div>
+          <h3>Nada aún…</h3>
+          <p>Agreguen su primer sueño, compra o experiencia.</p>
+          <button id="btnAddFirst" class="btn primary">Agregar ahora</button>
+        </div>
+      </section>
+
+    </div>
+    <!-- /tabSuenos -->
+
+    <!-- ===== TAB: ESTE AÑO ===== -->
+    <div id="tabAnio" class="tab-section hidden">
+
+      <!-- Year header -->
+      <div class="year-header">
+        <div class="year-header-body">
+          <h2 id="yearTitle" class="year-title">📅 Este año</h2>
+          <div id="yearProgress" class="year-progress-row"></div>
+        </div>
+        <div class="year-filter-row">
+          <select id="biFilterWho" class="compact-select">
+            <option value="">👫 Todos</option>
+            <option value="ambos">👫 Ambos</option>
+            <option value="alek">🧑 Alek</option>
+            <option value="cata">👩 Cata</option>
+          </select>
+          <select id="biFilterCat" class="compact-select">
+            <option value="">Todas las cats.</option>
+            <option value="concierto">🎵 Conciertos</option>
+            <option value="viaje">✈️ Viajes</option>
+            <option value="festival">🎪 Festivales</option>
+            <option value="show">🎭 Shows</option>
+            <option value="restaurante">🍽️ Restaurantes</option>
+            <option value="pelicula">🎬 Películas</option>
+            <option value="deporte">🏃 Deporte</option>
+            <option value="otro">✨ Otro</option>
+          </select>
+          <label class="compact-toggle">
+            <input type="checkbox" id="biFilterHideDone" />
+            <span>Ocultar hechos</span>
+          </label>
+        </div>
+      </div>
+
+      <div id="bucketYearContainer" class="bucket-year-container"></div>
+
+    </div>
+    <!-- /tabAnio -->
+
+    <!-- ===== TAB: OBJETIVOS ===== -->
+    <div id="tabObjetivos" class="tab-section hidden">
+
+      <div class="goals-header">
+        <h2>🏔️ Objetivos de vida</h2>
+        <p class="goals-subtitle">Metas a largo plazo con hitos y progreso</p>
+      </div>
+
+      <div id="goalsContainer" class="goals-container"></div>
+
+    </div>
+    <!-- /tabObjetivos -->
+
+    <!-- ===== TAB: BALANCE (Year Wrap) ===== -->
+    <div id="tabWrap" class="tab-section hidden">
+      <div id="yearWrapContainer" class="year-wrap-container"></div>
+    </div>
+
+  </main>
+
+  <!-- FAB (contextual) -->
+  <button id="fabAdd" class="fab" aria-label="Agregar nuevo">＋</button>
+
+  <!-- ===== SHEET: DREAM EDITOR (existente) ===== -->
+  <section id="sheetEditor" class="sheet hidden">
+    <div class="sheet-backdrop" id="sheetBackdrop"></div>
+    <div class="sheet-content">
+      <div class="sheet-header">
+        <h3 id="sheetTitle">Nuevo sueño</h3>
+        <button id="btnCloseSheet" class="icon-btn">✕</button>
+      </div>
+      <form id="dreamForm" autocomplete="off">
+        <input type="hidden" id="dreamId" />
+        <div class="field">
+          <label for="dreamTitle">Título</label>
+          <input id="dreamTitle" type="text" placeholder="Viaje a..." required />
+        </div>
+        <div class="field-group">
+          <div class="field">
+            <label for="dreamType">Tipo</label>
+            <select id="dreamType" required>
+              <option value="viajar">Viajar</option>
+              <option value="comprar">Comprar</option>
+              <option value="experiencia">Experiencia</option>
+              <option value="proyecto">Proyecto</option>
+              <option value="salud">Salud</option>
+              <option value="hogar">Hogar</option>
+              <option value="otro">Otro</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="dreamPriority">Prioridad</label>
+            <select id="dreamPriority">
+              <option value="media">Media</option>
+              <option value="alta">Alta</option>
+              <option value="baja">Baja</option>
+            </select>
+          </div>
+        </div>
+        <div class="field-group">
+          <div class="field">
+            <label for="dreamStatus">Estado</label>
+            <select id="dreamStatus">
+              <option value="idea">Idea</option>
+              <option value="planeando">Planeando</option>
+              <option value="progreso">En progreso</option>
+              <option value="listo">Listo</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="dreamBucket">Horizonte</label>
+            <select id="dreamBucket">
+              <option value="hoy">Hoy se me ocurrió</option>
+              <option value="corto">Corto plazo</option>
+              <option value="mediano">Mediano</option>
+              <option value="largo">Largo plazo</option>
+              <option value="algun-dia">Algún día</option>
+            </select>
+          </div>
+        </div>
+        <div class="field-group">
+          <div class="field">
+            <label for="dreamCost">Costo estimado (COP)</label>
+            <input id="dreamCost" type="number" inputmode="numeric" placeholder="0" />
+          </div>
+          <div class="field">
+            <label for="dreamTargetDate">Fecha objetivo</label>
+            <input id="dreamTargetDate" type="date" />
+          </div>
+        </div>
+        <div class="field">
+          <label for="dreamNotes">Notas</label>
+          <textarea id="dreamNotes" rows="3" placeholder="Detalles, links, ideas..."></textarea>
+        </div>
+        <div class="field">
+          <label for="dreamMood">Mood / Tag</label>
+          <input id="dreamMood" type="text" placeholder="🎮 ✈️ 🌿 🎭" />
+        </div>
+        <div class="sheet-actions">
+          <button type="button" id="btnDelete" class="btn danger hidden">Eliminar</button>
+          <div class="spacer"></div>
+          <button type="button" id="btnCancel" class="btn ghost">Cancelar</button>
+          <button type="submit" id="btnSave" class="btn primary">Guardar</button>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <!-- ===== SHEET: BUCKET ITEM EDITOR (nuevo) ===== -->
+  <section id="sheetBi" class="sheet hidden">
+    <div class="sheet-backdrop" id="sheetBiBackdrop"></div>
+    <div class="sheet-content">
+      <div class="sheet-header">
+        <h3 id="sheetBiTitle">Nuevo plan para el año</h3>
+        <button id="btnCloseBiSheet" class="icon-btn">✕</button>
+      </div>
+      <form id="biForm" autocomplete="off">
+        <input type="hidden" id="biId" />
+        <div class="field">
+          <label for="biTitle">¿Qué quieren hacer?</label>
+          <input id="biTitle" type="text" placeholder="Concierto de..., Viaje a..." required />
+        </div>
+        <div class="field-group">
+          <div class="field">
+            <label for="biCategory">Categoría</label>
+            <select id="biCategory">
+              <option value="concierto">🎵 Concierto</option>
+              <option value="viaje">✈️ Viaje</option>
+              <option value="festival">🎪 Festival</option>
+              <option value="show">🎭 Show</option>
+              <option value="restaurante">🍽️ Restaurante</option>
+              <option value="pelicula">🎬 Película</option>
+              <option value="deporte">🏃 Deporte</option>
+              <option value="otro">✨ Otro</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="biWho">¿Para quién?</label>
+            <select id="biWho">
+              <option value="ambos">👫 Ambos</option>
+              <option value="alek">🧑 Alek</option>
+              <option value="cata">👩 Cata</option>
+            </select>
+          </div>
+        </div>
+        <div class="field-group">
+          <div class="field">
+            <label for="biDate">Fecha / mes estimado</label>
+            <input id="biDate" type="date" />
+          </div>
+          <div class="field">
+            <label for="biEmoji">Emoji</label>
+            <input id="biEmoji" type="text" placeholder="🎵 ✈️ 🎭" maxlength="8" />
+          </div>
+        </div>
+        <div class="field">
+          <label for="biPriority">Prioridad</label>
+          <select id="biPriority">
+            <option value="media">Media</option>
+            <option value="alta">Alta 🔴</option>
+            <option value="baja">Baja 🟢</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="biNotes">Notas</label>
+          <textarea id="biNotes" rows="2" placeholder="Links, detalles, precios..."></textarea>
+        </div>
+        <div class="sheet-actions">
+          <button type="button" id="btnDeleteBi" class="btn danger hidden">Eliminar</button>
+          <div class="spacer"></div>
+          <button type="button" id="btnCancelBi" class="btn ghost">Cancelar</button>
+          <button type="submit" id="btnSaveBi" class="btn primary">Guardar</button>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <!-- ===== SHEET: GOAL EDITOR (nuevo) ===== -->
+  <section id="sheetGoal" class="sheet hidden">
+    <div class="sheet-backdrop" id="sheetGoalBackdrop"></div>
+    <div class="sheet-content">
+      <div class="sheet-header">
+        <h3 id="sheetGoalTitle">Nuevo objetivo</h3>
+        <button id="btnCloseGoalSheet" class="icon-btn">✕</button>
+      </div>
+      <form id="goalForm" autocomplete="off">
+        <input type="hidden" id="goalId" />
+        <div class="field">
+          <label for="goalTitle">Nombre del objetivo</label>
+          <input id="goalTitle" type="text" placeholder="Lanzar Musicala, Viajar a Europa..." required />
+        </div>
+        <div class="field-group">
+          <div class="field">
+            <label for="goalHorizon">Horizonte</label>
+            <select id="goalHorizon">
+              <option value="6m">🌱 6 meses</option>
+              <option value="1y">🌿 1 año</option>
+              <option value="3y">🌳 3 años</option>
+              <option value="5y">🏔️ 5 años</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="goalWho">¿Para quién?</label>
+            <select id="goalWho">
+              <option value="ambos">👫 Ambos</option>
+              <option value="alek">🧑 Alek</option>
+              <option value="cata">👩 Cata</option>
+            </select>
+          </div>
+        </div>
+        <div class="field">
+          <label for="goalProgress">Progreso actual: <strong id="goalProgressLabel">0%</strong></label>
+          <input id="goalProgress" type="range" min="0" max="100" step="5" value="0" />
+        </div>
+        <div class="field">
+          <label>Hitos (milestones)</label>
+          <div id="goalMilestonesList" class="milestones-editor"></div>
+          <button type="button" id="btnAddMilestone" class="btn ghost small">+ Agregar hito</button>
+        </div>
+        <div class="field">
+          <label for="goalNotes">Notas</label>
+          <textarea id="goalNotes" rows="2" placeholder="Contexto, por qué importa..."></textarea>
+        </div>
+        <div class="sheet-actions">
+          <button type="button" id="btnDeleteGoal" class="btn danger hidden">Eliminar</button>
+          <div class="spacer"></div>
+          <button type="button" id="btnCancelGoal" class="btn ghost">Cancelar</button>
+          <button type="submit" id="btnSaveGoal" class="btn primary">Guardar</button>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <!-- Toast -->
+  <div id="toast" class="toast hidden"></div>
+
+</div>
+
+<!-- Scripts -->
+<script src="utils.js"></script>
+<script src="models.js"></script>
+<script src="store.js"></script>
+<script src="filters.js"></script>
+<script src="analytics.js"></script>
+<script src="components.js"></script>
+<script src="ui.js"></script>
+<script src="migrations.js"></script>
+<script src="theme.js"></script>
+<script src="shortcuts.js"></script>
+<script src="data.seed.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
